@@ -36,3 +36,15 @@ export function denyIfNotOwner(auth: AuthOk, creadoPorId: number): NextResponse 
   }
   return null
 }
+
+/**
+ * Pasos operativos del viaje (checklist, fotos, bitácora, paradas): solo los hace quien creó la
+ * solicitud, sea cual sea su rol. Así un ADMIN/ENCARGADO que se pide un vehículo puede conducirlo,
+ * pero no puede operar sobre el viaje de otra persona.
+ */
+export function denyIfNotCreator(auth: AuthOk, creadoPorId: number): NextResponse | null {
+  if (parseInt(auth.session.user.id) !== creadoPorId) {
+    return NextResponse.json({ error: "No autorizado" }, { status: 403 })
+  }
+  return null
+}

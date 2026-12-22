@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { requireRole, denyIfNotOwner } from "@/lib/apiAuth"
+import { requireRole, denyIfNotCreator } from "@/lib/apiAuth"
 
 // Registrar km salida → crea bitácora y pasa a EN_CURSO
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireRole("FLOTA")
+  const auth = await requireRole("FLOTA", "ADMIN", "ENCARGADO")
   if (!auth.ok) return auth.response
 
   const { id } = await params
@@ -18,7 +18,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   })
   if (!solicitud) return NextResponse.json({ error: "No encontrado" }, { status: 404 })
 
-  const denyPost = denyIfNotOwner(auth, solicitud.creadoPorId)
+  const denyPost = denyIfNotCreator(auth, solicitud.creadoPorId)
   if (denyPost) return denyPost
 
   if (solicitud.estado !== "APROBADA" || !solicitud.ordenServicio?.firmada) {
@@ -50,7 +50,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
 // Registrar km llegada + observacion
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireRole("FLOTA")
+  const auth = await requireRole("FLOTA", "ADMIN", "ENCARGADO")
   if (!auth.ok) return auth.response
 
   const { id } = await params
@@ -64,7 +64,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   })
   if (!solicitud?.bitacora) return NextResponse.json({ error: "Bitácora no iniciada" }, { status: 404 })
 
-  const denyPatch = denyIfNotOwner(auth, solicitud.creadoPorId)
+  const denyPatch = denyIfNotCreator(auth, solicitud.creadoPorId)
   if (denyPatch) return denyPatch
 
   if (solicitud.bitacora.kmLlegada) {

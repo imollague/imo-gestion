@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { requireRole, denyIfNotOwner } from "@/lib/apiAuth"
+import { requireRole, denyIfNotCreator } from "@/lib/apiAuth"
 import { uploadFile, deleteFile, extractStoragePath, esImagenValida, toProxyUrl } from "@/lib/storage"
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireRole("FLOTA")
+  const auth = await requireRole("FLOTA", "ADMIN", "ENCARGADO")
   if (!auth.ok) return auth.response
 
   const { id } = await params
@@ -35,7 +35,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   })
   if (!solicitud?.bitacora) return NextResponse.json({ error: "Bitácora no iniciada" }, { status: 404 })
 
-  const denyPost = denyIfNotOwner(auth, solicitud.creadoPorId)
+  const denyPost = denyIfNotCreator(auth, solicitud.creadoPorId)
   if (denyPost) return denyPost
 
   if (solicitud.estado !== "EN_CURSO") {
@@ -76,7 +76,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 }
 
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireRole("FLOTA")
+  const auth = await requireRole("FLOTA", "ADMIN", "ENCARGADO")
   if (!auth.ok) return auth.response
 
   const { id } = await params
@@ -85,7 +85,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   const solicitudDel = await prisma.solicitudVehiculo.findUnique({ where: { id: parseInt(id) } })
   if (!solicitudDel) return NextResponse.json({ error: "No encontrado" }, { status: 404 })
 
-  const denyDel = denyIfNotOwner(auth, solicitudDel.creadoPorId)
+  const denyDel = denyIfNotCreator(auth, solicitudDel.creadoPorId)
   if (denyDel) return denyDel
 
   if (solicitudDel.estado === "CERRADA") {

@@ -869,6 +869,8 @@ export default function SolicitudDetallePage() {
   }
 
   const role = session?.user?.role
+  // Quien creó la solicitud es quien conduce y hace los pasos operativos, aunque sea ADMIN/ENCARGADO
+  const esConductor = !!solicitud && !!session?.user && solicitud.creadoPor.id === parseInt(session.user.id)
 
   if (cargando) return <Layout titulo="Solicitud"><div className="text-gray-400 p-8">Cargando...</div></Layout>
   if (!solicitud) return <Layout titulo="Solicitud"><div className="text-gray-400 p-8">No encontrado</div></Layout>
@@ -1076,7 +1078,7 @@ export default function SolicitudDetallePage() {
 
             {/* PASO 2: Checklist + fotos (conductor, tras autorizar la OS) */}
             {paso === 2 && (
-              (role === "ENCARGADO" || role === "ADMIN") ? (
+              (role === "ENCARGADO" || role === "ADMIN") && !esConductor ? (
                 <div className="text-center py-10">
                   <p className="text-4xl mb-3">⏳</p>
                   <p className="text-xl font-semibold text-gray-700">Esperando al conductor</p>
@@ -1094,7 +1096,7 @@ export default function SolicitudDetallePage() {
 
             {/* PASO 3: Registrar km salida — solo el conductor */}
             {paso === 3 && (
-              (role === "ENCARGADO" || role === "ADMIN") ? (
+              (role === "ENCARGADO" || role === "ADMIN") && !esConductor ? (
                 <div className="text-center py-10">
                   <p className="text-4xl mb-3">⏳</p>
                   <p className="text-xl font-semibold text-gray-700">Esperando al conductor</p>
@@ -1107,7 +1109,7 @@ export default function SolicitudDetallePage() {
 
             {/* PASO 4: En viaje — solo el conductor puede agregar paradas y registrar llegada */}
             {paso === 4 && solicitud.bitacora && (
-              (role === "ENCARGADO" || role === "ADMIN") ? (
+              (role === "ENCARGADO" || role === "ADMIN") && !esConductor ? (
                 <div className="text-center py-10">
                   <p className="text-4xl mb-3">🚗</p>
                   <p className="text-xl font-semibold text-gray-700">Vehículo en viaje</p>

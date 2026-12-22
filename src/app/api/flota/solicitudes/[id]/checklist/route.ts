@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { requireRole, denyIfNotOwner } from "@/lib/apiAuth"
+import { requireRole, denyIfNotCreator } from "@/lib/apiAuth"
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireRole("FLOTA")
+  const auth = await requireRole("FLOTA", "ADMIN", "ENCARGADO")
   if (!auth.ok) return auth.response
 
   const { id } = await params
@@ -17,7 +17,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   })
   if (!solicitud) return NextResponse.json({ error: "No encontrado" }, { status: 404 })
 
-  const deny = denyIfNotOwner(auth, solicitud.creadoPorId)
+  const deny = denyIfNotCreator(auth, solicitud.creadoPorId)
   if (deny) return deny
 
   if (solicitud.estado !== "APROBADA") {
